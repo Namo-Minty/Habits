@@ -916,7 +916,11 @@ function render(){if(drag?.on)return;memo={};
 }
 
 /* sheets */
-function shut(){const d=$('dlg');if(!d.open||d.classList.contains('out'))return;if(calm.matches){d.close();return}d.classList.add('out');trail();d.inert=true;setTimeout(()=>{d.classList.remove('out');d.inert=false;d.close()},180)}
+/* a sheet slides away for a moment before it is closed. Anything tapped in that moment finishes the closing first, so the old sheet can't take the new one with it */
+let shutT=0;
+const forget=()=>{S.form=S.det=S.recap=null;S.menu=S.set=false};
+function shutNow(){clearTimeout(shutT);const d=$('dlg');d.classList.remove('out');d.inert=false;d.close();forget()}
+function shut(){const d=$('dlg');if(!d.open||d.classList.contains('out'))return;if(calm.matches){shutNow();return}d.classList.add('out');trail();d.inert=true;shutT=setTimeout(shutNow,180)}
 function tint(c){$('dlg').style.cssText=cv(c)}
 function show(html,c){const d=$('dlg'),y=d.scrollTop,x=d.querySelector('.icons')?.scrollLeft||0,t=$('toast'),was=d.open;if(d.contains(t))document.body.append(t);tint(c);d.innerHTML=html;if(!was)d.showModal();d.scrollTop=was?y:0;const i=d.querySelector('.icons');if(i)i.scrollLeft=x;if(!t.hidden)d.append(t);trail()}
 function drawDet(){
@@ -1000,6 +1004,8 @@ const A={
   imp(){$('file').click()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled||performance.now()-(S.sw||-1e4)<350)return;const a=b.dataset.a;if(a!=='close'&&a!=='undo'&&!ready())return;
+  if($('dlg').classList.contains('out')){if($('dlg').contains(b)&&a!=='undo')return;shutNow()}
+  if(a!=='undo'&&!($('ask').open?$('ask'):$('dlg').open?$('dlg'):$('main').parentNode).contains(b)||!$('dlg').open&&$('dlg').contains(b))return;
   S.hold=0;S.tap=b;saveNote();if(['nt','am'].includes(document.activeElement?.id))document.activeElement.blur();
   A[a](b.dataset.v,S.habits.find(h=>h.id===b.dataset.v),b);
   if(!S.form)render();if(a[0]==='f'&&S.form)[...$('dlg').querySelectorAll('[data-a]')].find(x=>x.dataset.a===a&&x.dataset.v===b.dataset.v&&a!=='fi')?.focus({preventScroll:true})});
@@ -1030,11 +1036,11 @@ const drawAsk=()=>{const n=!S.form.id;askBox(n?'Discard this habit?':'Discard yo
 const dayKey=r=>JSON.stringify([r.e.length?r.n:0,r.e,r.r?1:0,r.t||'']);
 function readBackup(j){if(!Array.isArray(j.habits))throw 0;const hs=[],logs={};let nh=0,nd=0;for(const b of j.habits){if(!/^[\w-]{1,40}$/.test(b?.id))continue;const h=clean(b.id,b),was=S.habits.find(x=>x.id===h.id),key=x=>JSON.stringify({...clean(x.id,x),order:0});hs.push(h);if(was&&key(was)!==key(h))nh++;
   for(const l in j.logs||{})if(l.startsWith(h.id+'_')&&/^\d{4}$/.test(l.slice(h.id.length+1))){logs[l]=cleanLog(j.logs[l]);for(const k in logs[l]){const r=raw(h.id,k);if(r&&dayKey(r)!==dayKey(logs[l][k]))nd++}}}return{hs,logs,nh,nd}}
-async function restore({hs,logs},over){const back=[];try{
+async function restore({hs,logs},over){const back=[],had=new Set(S.habits.map(h=>h.id));let nd=0;try{
   for(const h of hs){const was=S.habits.find(x=>x.id===h.id);if(was&&!over)continue;await db.doc('habits/'+h.id).set(plainHabit(h));back.push(()=>was?db.doc('habits/'+h.id).set(plainHabit(was)):db.doc('habits/'+h.id).delete())}
-  for(const l in logs){const i=l.lastIndexOf('_'),id=l.slice(0,i),d={},old={};for(const k in logs[l]){const r=raw(id,k);if(r&&!over)continue;d[k]=logs[l][k];old[k]=r;delete pend[id+'|'+k]}if(!Object.keys(d).length)continue;
+  for(const l in logs){const i=l.lastIndexOf('_'),id=l.slice(0,i),d={},old={};for(const k in logs[l]){const r=raw(id,k);if(r&&!over)continue;d[k]=logs[l][k];old[k]=r;if(had.has(id))nd++;delete pend[id+'|'+k]}if(!Object.keys(d).length)continue;
     const ref=db.doc('logs/'+l);if((await ref.get()).exists)await ref.update({d});else await ref.set({d});back.push(()=>{const now={...S.logs[l]};for(const k in old)if(old[k])now[k]=old[k];else delete now[k];return Object.keys(now).length?ref.set({d:now}):ref.delete()})}
-  render();toast(over||back.length?plural(hs.length,'habit')+' restored':'Everything in that backup is already here',back.length?async()=>{try{for(const f of back.reverse())await f();render();toast('Restore undone')}catch(e){fail(e)}}:null,'Undo',12000)}catch(e){fail(e)}}
+  render();const nh=hs.filter(h=>!had.has(h.id)).length;toast(over?'Backup restored':back.length?[nh?plural(nh,'habit'):'',nd?plural(nd,'day'):''].filter(Boolean).join(' and ')+' added from the backup':'Everything in that backup is already here',back.length?async()=>{try{for(const f of back.reverse())await f();render();toast('Restore undone')}catch(e){fail(e)}}:null,'Undo',12000)}catch(e){fail(e)}}
 const plainHabit=({id:_,...b})=>({...b,off:JSON.stringify(b.off)});
 function askRestore(b){S.imp=b;const w=[b.nd?plural(b.nd,'day'):'',b.nh?plural(b.nh,'habit'):''].filter(Boolean).join(' and '),one=b.nd+b.nh===1;askBox('Which should be kept?',`${w} here ${one?'is':'are'} different from the backup. Anything missing here is added either way.`,[['mine','Keep what’s here'],['theirs','Use the backup']],'coral')}
 /* how many screens deep we are: away from today, a day opened from Insights, a sheet, a question. Each one gets a step in the browser's history, so Back undoes one at a time and only leaves the app from today. The copy inside Claude shares its history with the page around it, so it is left alone there */
@@ -1044,8 +1050,8 @@ function trail(){if(!window.LOCAL||going)return;try{const n=deep();let d=history
 function stepBack(){if($('ask').open)$('ask').close();else if($('dlg').open){saveNote();A.close()}else{if(S.from)A.tab(S.from);else if(S.tab!=='today')A.tab('today');else A.day(S.td);render()}}
 addEventListener('popstate',()=>{if(!window.LOCAL)return;if(going){clearTimeout(going);going=0;trail();return}const n=history.state?.d||0;for(let was=9;deep()>n&&deep()<was;){was=deep();stepBack()}trail()});
 $('ask').addEventListener('close',()=>trail());
-$('dlg').addEventListener('close',()=>{if($('ask').open)$('ask').close()});
-$('dlg').addEventListener('close',()=>{const t=$('toast');document.body.append(t);S.form=S.det=S.recap=null;S.menu=S.set=false;render()});
+$('dlg').addEventListener('close',()=>{if($('ask').open&&!$('dlg').open)$('ask').close()});
+$('dlg').addEventListener('close',()=>{if($('dlg').open)return;const t=$('toast');document.body.append(t);forget();render()});
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg')&&!S.form)A.close()});
 $('dlg').addEventListener('cancel',e=>{e.preventDefault();saveNote();A.close()});
 $('dlg').addEventListener('input',e=>{const i=e.target;if(i.id==='nt'){clearTimeout(noteT);noteT=setTimeout(saveNote,700);return}if(!S.form)return;
