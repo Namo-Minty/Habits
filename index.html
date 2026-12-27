@@ -289,7 +289,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-alig
 .shot{display:block;width:100%;height:auto;border-radius:20px;box-shadow:0 6px 24px #0003}
 @media(max-width:350px){.seg.s4 button{font-size:13px}.medal{width:52px}}
 </style>
-<dialog id="dlg" aria-label="Habit"></dialog><dialog id="ask" aria-label="Unsaved changes"></dialog>
+<dialog id="dlg" aria-label="Habit"></dialog><dialog id="ask" aria-label="Question"></dialog>
 <input type="file" id="file" accept="application/json,.json" hidden aria-label="Backup file">
 <script src="local.js"></script>
 <script>
@@ -325,12 +325,19 @@ const raw=(id,k)=>pend[id+'|'+k]||S.logs[id+'_'+k.slice(0,4)]?.[k]||null;
 const target=h=>h.items.length||h.target;
 const need=(h,k)=>{if(h.free)return Infinity;const r=raw(h.id,k);return k===today()||!r||!r.e.length?target(h):r.n};
 const r2=n=>Math.round(n*100)/100,cnt=(h,k)=>{const r=raw(h.id,k);if(!r)return 0;if(h.free)return r2(r.e.reduce((s,e)=>s+(e.q||1),0));return h.items.length&&k===today()?r.e.filter(e=>h.items.some(i=>i.id===e.i)).length:r.e.length};
-const frac=(h,k)=>Math.min(1,cnt(h,k)/need(h,k)),done=(h,k)=>frac(h,k)>=1,due=(h,k)=>!!h.per||h.days.includes(dow(k));
+const frac=(h,k)=>Math.min(1,cnt(h,k)/need(h,k)),done=(h,k)=>frac(h,k)>=1,due=(h,k)=>{const p=plan(h,k);return!!p.per||(h.free||!p.free)&&p.days.includes(dow(k))};
+/* ---- schedules over time. plans holds the old ones, each with the last day it was used, so a change only counts from the day it is made ---- */
+const plan=(h,k)=>h.free?h:h.plans.find(p=>k<=p.to)||h;
+/* how many times a week were asked for in the week from m, or 0 if it was not that kind of week. A week with a change in it goes by the easier number */
+const wkPer=(h,m)=>{if(!h.plans.length)return h.per;if(!plan(h,add(m,6)).per)return 0;let n=7;for(let i=0;i<7;i++)n=Math.min(n,plan(h,add(m,i)).per||7);return n};
+const same=(a,b)=>!!a.free===!!b.free&&a.per===b.per&&(a.per>0||a.days.join()===b.days.join());
+/* called with an edited habit and what it was before */
+function replan(h,was){const y=add(today(),-1),p=was.plans.map(x=>({...x}));if(h.quit||same(h,was))return p;if(p.at(-1)?.to!==y&&start(was)<=y)p.push({to:y,per:was.per,days:[...was.days],free:was.free});if(p.length&&p.at(-1).to===y&&same(p.at(-1),h))p.pop();return p}
 const paused=(h,k)=>h.off.some(o=>k>=o[0]&&(!o[1]||k<=o[1])),rest=(h,k)=>(!h.free&&!!raw(h.id,k)?.r)||paused(h,k),noteOf=(h,k)=>raw(h.id,k)?.t||'';
 const live=()=>S.habits.filter(h=>!h.archived),ready=()=>S.ok.h&&S.ok.l&&db;
 const wkCount=(h,m)=>{let c=0;for(let i=0;i<7;i++)if(done(h,add(m,i)))c++;return c};
-const wkNeed=(h,m)=>{let f=0;const s=start(h);for(let i=0;i<7;i++){const k=add(m,i);if(k>=s&&!rest(h,k))f++}return Math.min(h.per,f)};
-const settled=(h,k)=>done(h,k)||(h.per>0&&wkCount(h,mond(k))>=h.per);
+const wkNeed=(h,m)=>{let f=0;const s=start(h);for(let i=0;i<7;i++){const k=add(m,i);if(k>=s&&!rest(h,k))f++}return Math.min(wkPer(h,m),f)};
+const settled=(h,k)=>{const p=plan(h,k).per;return done(h,k)||(p>0&&wkCount(h,mond(k))>=p)};
 const listFor=k=>live().filter(h=>!h.quit&&((due(h,k)&&!paused(h,k))||cnt(h,k)));
 function dayFrac(k){const l=live().filter(h=>!h.free&&due(h,k)&&start(h)<=k&&(!rest(h,k)||done(h,k)));return l.length?l.reduce((s,h)=>s+(settled(h,k)?1:frac(h,k)),0)/l.length*100:0}
 function days(h,test=r=>r.e.length){const s=new Set;for(const id in S.logs)if(id.startsWith(h.id+'_'))for(const k in S.logs[id])if(test(S.logs[id][k]))s.add(k);for(const p in pend){const i=p.lastIndexOf('|'),k=p.slice(i+1);if(p.slice(0,i)===h.id)test(pend[p])?s.add(k):s.delete(k)}return[...s].sort()}
@@ -345,12 +352,17 @@ function streaks(h){
   if(h.quit){const at={},t=today(),l=[h.since,...slips(h)];let best=0;l.forEach((d,i)=>{const n=gap(d,l[i+1]||t);for(const g of GOALS(h))if(g<=n)at[g]??=add(d,g);best=Math.max(best,n)});return memo[M]={cur:daysOff(h,t),best,bank:0,ice:new Set,at,u:'day'}}
   let cur=0,best=0,bank=0;const t=today(),s=start(h),ice=new Set,at={},n=h.per?4:7,
   yes=k=>{cur++;if(cur%n===0&&bank<2)bank++;if(cur>best){best=cur;at[best]=k}},no=k=>{if(cur&&bank){bank--;ice.add(k)}else{cur=0;bank=0}};
-  if(h.per)for(let m=mond(s);m<=t;m=add(m,7)){const n=wkNeed(h,m),c=wkCount(h,m);if(!n&&!c)continue;if(c>=n){let j=0,k=m;while(j<n&&k<add(m,7)){if(done(h,k))j++;if(j<n)k=add(k,1)}yes(k)}else if(m!==mond(t))no(m)}
-  else for(let k=s;k<=t;k=add(k,1)){if(done(h,k))yes(k);else if(due(h,k)&&k!==t&&!rest(h,k))no(k)}
+  if(h.per)for(let m=mond(s);m<=t;m=add(m,7)){let n=0,c=0,k=m;
+    if(wkPer(h,m)){n=wkNeed(h,m);c=wkCount(h,m);let j=0;while(j<n&&k<add(m,7)){if(done(h,k))j++;if(j<n)k=add(k,1)}}
+    else for(let i=0;i<7;i++){const d=add(m,i);if(d>=s&&due(h,d)&&(!rest(h,d)||done(h,d))){n++;if(done(h,d))c++;k=d}}
+    if(!n&&!c)continue;if(c>=n)yes(k);else if(m!==mond(t))no(m)}
+  else for(let k=s;k<=t;k=add(k,1)){if(done(h,k))yes(k);else if(!plan(h,k).per&&due(h,k)&&k!==t&&!rest(h,k))no(k);
+    if(h.plans.length&&dow(k)===6&&k<t){const m=mond(k);if(wkPer(h,m)&&wkCount(h,m)<wkNeed(h,m))no(k)}}
   return memo[M]={cur,best,bank,ice,at,u:h.per?'week':'day'}}
-function rate(hs,a,b){let d=0,n=0;const t=today();for(const h of hs){if(h.free)continue;const s=start(h);
-  if(h.per){for(let m=mond(a)<a?add(mond(a),7):a;m<=b&&m<=t;m=add(m,7)){if(add(m,6)<s)continue;const c=wkCount(h,m),q=wkNeed(h,m);d+=Math.min(c,q);n+=m===mond(t)?Math.min(c,q):q}}
-  else for(let k=a>s?a:s;k<=b&&k<=t;k=add(k,1))if(due(h,k)){const f=done(h,k);if(!f&&(k===t||rest(h,k)))continue;n++;if(f)d++}}
+/* daily leaves out times a week, which can't be put down to one weekday */
+function rate(hs,a,b,daily){let d=0,n=0;const t=today();for(const h of hs){if(h.free)continue;const s=start(h),old=h.plans.length;
+  if(!daily&&(h.per||old))for(let m=mond(a)<a?add(mond(a),7):a;m<=b&&m<=t;m=add(m,7)){if(add(m,6)<s||!wkPer(h,m))continue;const c=wkCount(h,m),q=wkNeed(h,m);d+=Math.min(c,q);n+=m===mond(t)?Math.min(c,q):q}
+  if(!h.per||old)for(let k=a>s?a:s;k<=b&&k<=t;k=add(k,1))if(!plan(h,k).per&&due(h,k)&&!(old&&wkPer(h,mond(k)))){const f=done(h,k);if(!f&&(k===t||rest(h,k)))continue;n++;if(f)d++}}
   return{d,n,p:pct(d,n)}}
 
 function fail(e){toast(e?.code==='quota_exceeded'?'Storage is full, so that was not saved':'That did not save. Check your connection and try again')}
@@ -403,7 +415,7 @@ const plural=(n,u)=>n+' '+u+(n===1?'':'s');
 function status(h,k){
   if(rest(h,k)&&!cnt(h,k))return paused(h,k)?'Paused':'Rest day';
   if(h.free){const m=mond(k),w=sum(h,m,add(m,6));return w?num(w)+' this week':'None yet this week'}
-  const g=need(h,k),s=streaks(h),o=[];if(g>1)o.push(cnt(h,k)+' of '+g);if(h.per)o.push(`${wkCount(h,mond(k))} of ${h.per} this week`);if(s.cur)o.push(`${s.cur} ${s.u} streak`);
+  const g=need(h,k),s=streaks(h),o=[];if(g>1)o.push(cnt(h,k)+' of '+g);const wp=plan(h,k).per;if(wp)o.push(`${wkCount(h,mond(k))} of ${wp} this week`);if(s.cur)o.push(`${s.cur} ${s.u} streak`);
   return o.slice(0,2).join(', ')||(done(h,k)?'Done':'Not done yet')}
 const sched=h=>h.quit?`Quitting, ${plural(streaks(h).cur,'day')} so far`:[h.free?'Just count':h.per?plural(h.per,'time')+' a week':h.days.length===7?'Every day':h.days.map(d=>DN[d]).join(', '),target(h)>1&&!h.items.length?target(h)+' a day':''].filter(Boolean).join(', ');
 function tickBtn(h,k){const n=cnt(h,k),g=need(h,k),f=frac(h,k),it=h.items.length,r=rest(h,k)&&!n,nm=esc(h.name);
@@ -865,7 +877,7 @@ function vIns(){
   const every=live(),hs=every.filter(h=>!h.free),nq=every.filter(h=>!h.quit),qs=every.filter(h=>h.quit),fr=nq.filter(h=>h.free),t=today(),r=rate(hs,add(t,-29),t),q=rate(hs,add(t,-59),add(t,-30));
   if(!every.length)return`<header class="top"><div><h1>Insights</h1></div>${gear()}</header>${emptyPic(0,'Add a habit and tick it off, and your patterns will show here.','<button class="solid" data-a="new">Add a habit</button>')}`;
   const mon=mond(t),wk=[...Array(12)].map((_,i)=>{const a=add(mon,(i-11)*7);return{a,...rate(hs,a,add(a,6))}}),dl2=hs.filter(h=>!h.per);
-  const wd=DN.map((n,i)=>{let d=0,m=0;for(let k=add(t,-83);k<=t;k=add(k,1))if(dow(k)===i){const x=rate(dl2,k,k);d+=x.d;m+=x.n}return[n,pct(d,m),m]});
+  const wd=DN.map((n,i)=>{let d=0,m=0;for(let k=add(t,-83);k<=t;k=add(k,1))if(dow(k)===i){const x=rate(dl2,k,k,true);d+=x.d;m+=x.n}return[n,pct(d,m),m]});
   const tb=Array(6).fill(0);let tot=0;for(const h of nq)for(const k of days(h))for(const e of raw(h.id,k).e)if(e.m>=0){tb[Math.floor(e.m/240)]++;tot++}
   const df=r.p-q.p,st=hs.map(h=>({h,s:streaks(h)})).filter(x=>x.s.best).sort((a,b)=>b.s.best*(b.h.per?7:1)-a.s.best*(a.h.per?7:1)).slice(0,5);
   return`<header class="top"><div><h1>Insights</h1></div><button class="quiet" data-a="recap" data-v="${mond(t)}">My week</button>${gear()}</header>${hs.length?`<section class="hero"><div class="htop"><div><h2>Last 30 days</h2><p class="big">${r.p}%</p></div><div class="hpic">${heroPic(r.p,hs)}</div></div><p>${r.d} of ${r.n} completed${q.n?', '+(df?plural(Math.abs(df),'point')+' '+(df>0?'up':'down')+' on':'level with')+' the 30 days before':''}</p>${weekPics(wk)}</section><p class="ends dim"><span>Week of ${fmt(wk[0].a,{day:'numeric',month:'short'})}</span><span>This week</span></p>
@@ -931,7 +943,7 @@ ${f.items.length||f.free?'':`<fieldset><legend>Times a day</legend>${st('ft',f.t
 ${f.free?'':`<fieldset><legend>Checklist (optional)</legend>${f.items.map((i,j)=>`<div class="li"><input type="text" id="it${j}" data-j="${j}" maxlength="80" autocomplete="off" aria-label="Step ${j+1}" value="${esc(i.t)}"><button type="button" class="quiet" data-a="fx" data-v="${j}">Remove</button></div>`).join('')}<button type="button" class="quiet" data-a="fi">Add a step</button></fieldset>`}</div></form>`,f.color);
   if(foc)$(foc)?.focus();
 }
-const blank=()=>({name:'',color:CK[S.habits.length%CK.length],icon:'',days:[0,1,2,3,4,5,6],per:0,free:false,quit:false,since:'',target:1,items:[],when:'',rem:'',off:[]});
+const blank=()=>({name:'',color:CK[S.habits.length%CK.length],icon:'',days:[0,1,2,3,4,5,6],per:0,free:false,quit:false,since:'',target:1,items:[],when:'',rem:'',off:[],plans:[]});
 const mk=o=>({id:uid(),created:today(),archived:false,order:Math.max(0,...S.habits.map(h=>h.order))+1,...o});
 /* the habit goes first, so a failure part way never leaves it without its history */
 async function wipe(h,quiet){const m=h.id+'_',L={};for(const i in S.logs)if(i.startsWith(m))L[i]={...S.logs[i]};for(const p in pend){const i=p.lastIndexOf('|'),k=p.slice(i+1);if(p.slice(0,i)===h.id){(L[m+k.slice(0,4)]??={})[k]=pend[p];delete pend[p]}}
@@ -941,7 +953,7 @@ function move(id,d){const a=live(),i=a.findIndex(h=>h.id===id),y=a[i+d];if(!y)re
 async function place(id,to){const a=live(),x=a.find(h=>h.id===id),l=a.filter(h=>h!==x),p=l[to-1]?.order,n=l[to]?.order,o=p===undefined?n-1:n===undefined?p+1:(p+n)/2;
   if((p===undefined||o>p)&&(n===undefined||o<n))return saveHabit({...x,order:o});l.splice(to,0,x);const w=l.map((h,i)=>({...h,order:i+1}));for(const h of w)await saveHabit(h)}
 const DAY=/^\d{4}-\d\d-\d\d$/,offs=o=>{try{if(typeof o==='string')o=JSON.parse(o)}catch{o=[]}return(Array.isArray(o)?o:[]).filter(x=>DAY.test(x?.[0])&&(!x[1]||DAY.test(x[1]))).map(x=>[x[0],x[1]||''])};
-const clean=(id,b)=>({id,name:String(b.name||'Habit').slice(0,60),color:Object.hasOwn(C,b.color)||HEX.test(b.color)?b.color:'coral',icon:String(b.icon||'').slice(0,20),days:Array.isArray(b.days)&&b.days.length?b.days.filter(d=>d>=0&&d<7):[0,1,2,3,4,5,6],per:Math.min(7,Math.max(0,Math.floor(+b.per)||0)),free:!!b.free||!!b.quit,quit:!!b.quit,since:b.quit?DAY.test(b.since)?b.since:DAY.test(b.created)?b.created:today():'',target:Math.min(50,Math.max(1,Math.floor(+b.target)||1)),items:(Array.isArray(b.items)?b.items:[]).filter(i=>/^[\w-]{1,40}$/.test(i?.id)).map(i=>({id:i.id,t:String(i.t).slice(0,80)})),off:offs(b.off),created:DAY.test(b.created)?b.created:today(),when:['m','a','e'].includes(b.when)?b.when:'',rem:/^([01]\d|2[0-3]):[0-5]\d$/.test(b.rem)?b.rem:'',archived:!!b.archived,order:+b.order||0});
+const clean=(id,b)=>({id,name:String(b.name||'Habit').slice(0,60),color:Object.hasOwn(C,b.color)||HEX.test(b.color)?b.color:'coral',icon:String(b.icon||'').slice(0,20),days:Array.isArray(b.days)&&b.days.length?b.days.filter(d=>d>=0&&d<7):[0,1,2,3,4,5,6],per:Math.min(7,Math.max(0,Math.floor(+b.per)||0)),free:!!b.free||!!b.quit,quit:!!b.quit,since:b.quit?DAY.test(b.since)?b.since:DAY.test(b.created)?b.created:today():'',target:Math.min(50,Math.max(1,Math.floor(+b.target)||1)),items:(Array.isArray(b.items)?b.items:[]).filter(i=>/^[\w-]{1,40}$/.test(i?.id)).map(i=>({id:i.id,t:String(i.t).slice(0,80)})),off:offs(b.off),plans:(Array.isArray(b.plans)?b.plans:[]).filter(p=>DAY.test(p?.to)&&Array.isArray(p.days)).map(p=>({to:p.to,per:Math.min(7,Math.max(0,Math.floor(+p.per)||0)),days:p.days.filter(d=>d>=0&&d<7),free:!!p.free})).sort((a,b)=>a.to<b.to?-1:1),created:DAY.test(b.created)?b.created:today(),when:['m','a','e'].includes(b.when)?b.when:'',rem:/^([01]\d|2[0-3]):[0-5]\d$/.test(b.rem)?b.rem:'',archived:!!b.archived,order:+b.order||0});
 const cleanLog=d=>{const o={};for(const k in d||{})if(DAY.test(k)&&Array.isArray(d[k]?.e))o[k]={n:Math.max(1,+d[k].n||1),e:d[k].e.map(e=>({m:Number.isFinite(e?.m)?e.m:-1,...(e?.i?{i:String(e.i)}:{}),...(e?.q>0&&Number.isFinite(e.q)?{q:e.q}:{})})),r:d[k].r?1:0,t:String(d[k].t||'').slice(0,200)};return o};
 function saveNote(){clearTimeout(noteT);const i=$('nt'),h=S.habits.find(x=>x.id===S.det);if(!i||!h)return;const v=i.value.trim();if(v!==noteOf(h,S.dd))patch(h,S.dd,{t:v})}
 
@@ -959,7 +971,7 @@ const A={
   new(){S.form=blank();S.was=sig(S.form);drawForm('nm')},edit(v,h){S.form=structuredClone(h);S.was=sig(h);$('dlg').scrollTop=0;drawForm()},
   quick(v){A.det(v,0,0,true)},amt(v){A.quick(v);$('am')?.focus()},
   addam(){const i=$('am'),h=S.habits.find(h=>h.id===S.det),x=i.value.replace(/\s/g,''),q=r2(+(/^\d+,\d{1,2}$/.test(x)?x.replace(',','.'):x.replace(/,/g,'')));if(!(q>0&&q<=1e6)){toast(q>1e6?'That is too big. The most is 1,000,000':'Type a number above 0');i.focus();return false}i.value='';i.blur();put(h,S.dd,[...ents(h,S.dd),{...stamp(S.dd),q}]);return true},hist(){S.quick=false},
-  det(v,_h,_b,q=false){S.quick=q;S.det=v;S.del=false;S.dd=S.date;S.mon=S.date.slice(0,7);drawDet()},close(){if($('am')?.value.trim()&&!A.addam())return;if(S.form&&sig(S.form)!==S.was){drawAsk();return}shut()},keep(){$('ask').close()},lose(){$('ask').close();shut()},
+  det(v,_h,_b,q=false){S.quick=q;S.det=v;S.del=false;S.dd=S.date;S.mon=S.date.slice(0,7);drawDet()},close(){if($('am')?.value.trim()&&!A.addam())return;if(S.form&&sig(S.form)!==S.was){drawAsk();return}shut()},keep(){$('ask').close()},lose(){$('ask').close();shut()},mine(){$('ask').close();restore(S.imp,false)},theirs(){$('ask').close();restore(S.imp,true)},
   mon(v){S.mo={dx:v>0?30:-30,t:performance.now()};S.mon=shiftM(S.mon,v)},
   cal(v){S.dd=v;S.mon=v.slice(0,7)},
   dfill(){wipeable(S.habits.find(h=>h.id===S.det),S.dd)},
@@ -971,7 +983,7 @@ const A={
   pau(v,h){const on=!paused(h,today());pause(h,on);toast(on?h.name+' is paused':h.name+' is back on',()=>saveHabit(h))},
   pauall(){const l=live().filter(h=>!h.quit);l.forEach(h=>pause(h,true));shut();toast('All habits paused',()=>l.forEach(h=>saveHabit(h)))},
   resall(){const l=live().filter(h=>paused(h,today()));l.forEach(h=>pause(h,false));shut();toast('Welcome back. Habits resumed',()=>l.forEach(h=>saveHabit(h)))},
-  dup(v,h){shut();const{id,...b}=h;saveHabit(mk({...b,name:(h.name+' copy').slice(0,60),off:[],created:today(),since:h.quit?today():'',archived:false,order:Math.max(...S.habits.map(x=>x.order))+1}));toast('Habit duplicated')},
+  dup(v,h){shut();const{id,...b}=h;saveHabit(mk({...b,name:(h.name+' copy').slice(0,60),off:[],plans:[],created:today(),since:h.quit?today():'',archived:false,order:Math.max(...S.habits.map(x=>x.order))+1}));toast('Habit duplicated')},
   arch(v,h){shut();saveHabit({...h,archived:!h.archived});toast(h.archived?'Habit restored':'Habit archived',()=>saveHabit(h))},
   del(v,h){if(!S.del){S.del=true;return}shut();wipe(h)},
   grip(v){S.grip=S.grip===v?null:v},up(v){move(v,-1)},down(v){move(v,1)},
@@ -1012,7 +1024,19 @@ document.addEventListener('touchend',e=>{if(!tx||!ready())return;const q=e.chang
   S.sw=performance.now();render()},{passive:true});
 /* ---- one question before anything typed is lost, and the phone's Back button ---- */
 const sig=f=>JSON.stringify({...f,name:f.name.trim(),since:f.quit?f.since:'',items:f.items.filter(i=>i.t.trim())});
-function drawAsk(){const d=$('ask'),n=!S.form.id;d.style.cssText=cv(S.form.color);d.innerHTML=`<h2>${n?'Discard this habit?':'Discard your changes?'}</h2><p class="dim">${n?'What you filled in will be lost.':'The habit will stay as it was.'}</p><button class="solid" data-a="keep">Keep editing</button><button class="quiet" data-a="lose">Discard</button>`;if(!d.open)d.showModal();trail()}
+function askBox(q,t,b,c){const d=$('ask');d.style.cssText=cv(c);d.innerHTML=`<h2>${q}</h2><p class="dim">${t}</p>${b.map((x,i)=>`<button class="${i?'quiet':'solid'}" data-a="${x[0]}">${x[1]}</button>`).join('')}`;if(!d.open)d.showModal();trail()}
+const drawAsk=()=>{const n=!S.form.id;askBox(n?'Discard this habit?':'Discard your changes?',n?'What you filled in will be lost.':'The habit will stay as it was.',[['keep','Keep editing'],['lose','Discard']],S.form.color)};
+/* ---- restoring a backup. Where a day or a habit here differs from the backup, the person picks which to keep, and either way it can be undone ---- */
+const dayKey=r=>JSON.stringify([r.e.length?r.n:0,r.e,r.r?1:0,r.t||'']);
+function readBackup(j){if(!Array.isArray(j.habits))throw 0;const hs=[],logs={};let nh=0,nd=0;for(const b of j.habits){if(!/^[\w-]{1,40}$/.test(b?.id))continue;const h=clean(b.id,b),was=S.habits.find(x=>x.id===h.id),key=x=>JSON.stringify({...clean(x.id,x),order:0});hs.push(h);if(was&&key(was)!==key(h))nh++;
+  for(const l in j.logs||{})if(l.startsWith(h.id+'_')&&/^\d{4}$/.test(l.slice(h.id.length+1))){logs[l]=cleanLog(j.logs[l]);for(const k in logs[l]){const r=raw(h.id,k);if(r&&dayKey(r)!==dayKey(logs[l][k]))nd++}}}return{hs,logs,nh,nd}}
+async function restore({hs,logs},over){const back=[];try{
+  for(const h of hs){const was=S.habits.find(x=>x.id===h.id);if(was&&!over)continue;await db.doc('habits/'+h.id).set(plainHabit(h));back.push(()=>was?db.doc('habits/'+h.id).set(plainHabit(was)):db.doc('habits/'+h.id).delete())}
+  for(const l in logs){const i=l.lastIndexOf('_'),id=l.slice(0,i),d={},old={};for(const k in logs[l]){const r=raw(id,k);if(r&&!over)continue;d[k]=logs[l][k];old[k]=r;delete pend[id+'|'+k]}if(!Object.keys(d).length)continue;
+    const ref=db.doc('logs/'+l);if((await ref.get()).exists)await ref.update({d});else await ref.set({d});back.push(()=>{const now={...S.logs[l]};for(const k in old)if(old[k])now[k]=old[k];else delete now[k];return Object.keys(now).length?ref.set({d:now}):ref.delete()})}
+  render();toast(over||back.length?plural(hs.length,'habit')+' restored':'Everything in that backup is already here',back.length?async()=>{try{for(const f of back.reverse())await f();render();toast('Restore undone')}catch(e){fail(e)}}:null,'Undo',12000)}catch(e){fail(e)}}
+const plainHabit=({id:_,...b})=>({...b,off:JSON.stringify(b.off)});
+function askRestore(b){S.imp=b;const w=[b.nd?plural(b.nd,'day'):'',b.nh?plural(b.nh,'habit'):''].filter(Boolean).join(' and '),one=b.nd+b.nh===1;askBox('Which should be kept?',`${w} here ${one?'is':'are'} different from the backup. Anything missing here is added either way.`,[['mine','Keep what’s here'],['theirs','Use the backup']],'coral')}
 /* how many screens deep we are: away from today, a day opened from Insights, a sheet, a question. Each one gets a step in the browser's history, so Back undoes one at a time and only leaves the app from today. The copy inside Claude shares its history with the page around it, so it is left alone there */
 const deep=()=>+(S.tab!=='today'||S.date!==S.td||!!S.from)+ +!!S.from+ +($('dlg').open&&!$('dlg').classList.contains('out'))+ +$('ask').open;
 let going=0;
@@ -1032,8 +1056,8 @@ $('dlg').addEventListener('input',e=>{const i=e.target;if(i.id==='nt'){clearTime
   else if(i.dataset.j)S.form.items[i.dataset.j].t=i.value});
 $('dlg').addEventListener('keydown',e=>{if(e.target.id==='am'&&e.key==='Enter'){e.preventDefault();$('dlg').querySelector('[data-a=addam]').click()}});
 $('dlg').addEventListener('change',e=>{if(e.target.id==='nt'){S.hold=performance.now()+400;saveNote();setTimeout(render,450)}});
-$('dlg').addEventListener('submit',e=>{e.preventDefault();if($('dlg').classList.contains('out'))return;const f=S.form;f.name=f.name.trim();if(!f.name){$('nm').focus();toast('Give the habit a name first');return}f.items=f.items.filter(i=>i.t.trim());if(f.quit)Object.assign(f,{when:'',since:DAY.test(f.since)&&f.since<=today()?f.since:today()});else{f.since=''}if(f.free)Object.assign(f,{items:[],target:1,per:0,days:[0,1,2,3,4,5,6]});const h=f.id?f:mk(f);shut();saveHabit(h);});
-$('file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!ready())return;try{const j=JSON.parse(await f.text());if(!Array.isArray(j.habits))throw 0;let n=0;for(const b of j.habits){if(!/^[\w-]{1,40}$/.test(b.id))continue;const{id,...r}=clean(b.id,b);await db.doc('habits/'+id).set({...r,off:JSON.stringify(r.off)});for(const l in j.logs||{})if(l.startsWith(id+'_')&&/^\d{4}$/.test(l.slice(id.length+1))){const d=cleanLog(j.logs[l]),ref=db.doc('logs/'+l);if((await ref.get()).exists)await ref.update({d});else await ref.set({d})}n++}toast(plural(n,'habit')+' restored')}catch(x){x?.code?fail(x):toast('That file is not a habits backup')}});
+$('dlg').addEventListener('submit',e=>{e.preventDefault();if($('dlg').classList.contains('out'))return;const f=S.form;f.name=f.name.trim();if(!f.name){$('nm').focus();toast('Give the habit a name first');return}f.items=f.items.filter(i=>i.t.trim());if(f.quit)Object.assign(f,{when:'',since:DAY.test(f.since)&&f.since<=today()?f.since:today()});else{f.since=''}if(f.free)Object.assign(f,{items:[],target:1,per:0,days:[0,1,2,3,4,5,6]});const h=f.id?f:mk(f),was=f.id&&S.habits.find(x=>x.id===f.id);if(was)h.plans=replan(h,was);shut();saveHabit(h);});
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!ready())return;try{const b=readBackup(JSON.parse(await f.text()));if(b.nh+b.nd)askRestore(b);else await restore(b,false)}catch(x){x?.code?fail(x):toast('That file is not a habits backup')}});
 const roll=()=>{const t=today();if(t!==S.td){if(S.date===S.td)S.date=t;S.td=t;if(!S.form)render()}};
 let mw=0;const ro=new ResizeObserver(()=>{const w=$('main').clientWidth;if(w!==mw){mw=w;pill();if(ready()&&!S.form&&S.tab==='today')render()}});ro.observe($('main'));setInterval(roll,30000);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNote();roll()});
 
