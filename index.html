@@ -45,13 +45,16 @@ main{padding-top:env(safe-area-inset-top,0px);flex:1;overflow:hidden auto;oversc
 .nm{flex:1;text-align:left;min-height:50px;line-height:1.25;display:flex;align-items:center;gap:12px}.nm strong{display:block;font-size:18px;font-weight:600;overflow-wrap:anywhere}.nm span span{color:var(--dim);font-size:15px}.nm svg.n{width:15px;height:15px;vertical-align:-2px;margin-left:6px;color:var(--dim)}
 .sq{flex:none;width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font-weight:700;font-size:16px;border:2.5px solid color-mix(in srgb,var(--c) 75%,var(--ink));background:var(--bg);transition:transform .12s}
 .sq svg{width:26px;height:26px;stroke-width:3}.sq:active{transform:scale(.9)}
-.sq.part{background:linear-gradient(to top,var(--c) var(--p),color-mix(in srgb,var(--c) 45%,var(--bg)) var(--p));border-color:var(--c);color:var(--on)}
+.sq.part{background:linear-gradient(to top,var(--c) var(--p),color-mix(in srgb,var(--c) 65%,var(--bg)) var(--p));border-color:var(--c);color:var(--on)}
 .sq.f{background:linear-gradient(135deg,var(--c2),var(--c));border-color:transparent;background-origin:border-box;color:var(--on)}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:8px;margin-top:14px}.two button{border-radius:15px;min-height:50px;font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s}.two button:active{transform:scale(.95)}.two svg{width:21px;height:21px}
+.go{border:2.5px solid color-mix(in srgb,var(--c) 75%,var(--ink));background:var(--bg)}.go.part{background:linear-gradient(to right,var(--c) var(--p),color-mix(in srgb,var(--c) 65%,var(--bg)) var(--p));border-color:var(--c);color:var(--on)}.go.f{background:linear-gradient(135deg,var(--c2),var(--c)) border-box;border-color:transparent;color:var(--on)}.go svg{stroke-width:3}
+.card .nm svg.n{display:none}.more{background:color-mix(in srgb,var(--c) 24%,var(--bg))}.said{margin:-2px 0 12px;font-size:15px;display:flex;gap:7px;overflow-wrap:anywhere}.said svg{width:17px;height:17px;margin-top:2px}
 .sq.rest{border-style:dashed;color:var(--dim)}
 .grid{display:block;width:100%;min-height:0;line-height:0}.grid svg{display:block;width:100%;height:auto;overflow:visible}
-.row{display:flex;align-items:center;gap:10px;padding:7px 14px 7px 16px}
+.row{display:flex;align-items:center;gap:8px;padding:7px 14px 7px 16px}
 .row+.row,.row+.items+.row{border-top:1px solid var(--line)}
-.mini{display:flex;gap:3px;flex:none}.mini i{width:10px;height:26px;border-radius:4px;background:linear-gradient(to top,var(--c) var(--q),var(--e) var(--q))}
+.mini{display:flex;gap:2px;flex:none}.mini i{width:7px;height:26px;border-radius:4px;background:linear-gradient(to top,var(--c) var(--q),var(--e) var(--q))}
 .items{padding:0 0 10px}.row+.items{padding:0 16px 10px 72px}.items button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;font-size:17px}
 .tick{flex:none;width:24px;height:24px;border-radius:8px;border:2px solid currentColor;display:grid;place-items:center}
 .on .tick{background:var(--c);border-color:var(--c);color:var(--on)}.tick svg{width:16px;height:16px;stroke-width:3;opacity:0}.on .tick svg{opacity:1}
@@ -79,8 +82,8 @@ main{padding-top:env(safe-area-inset-top,0px);flex:1;overflow:hidden auto;oversc
 @keyframes slip{from{transform:translateY(var(--dy))}}
 @keyframes away{to{transform:translateY(80px);opacity:0}}
 @keyframes dim{from{opacity:0}}@keyframes undim{to{opacity:0}}
-.up .sq,.up .ring{animation:pop .5s var(--t) both,fillup .4s var(--t) ease-out both}.dn1 .sq,.dn1 .ring{animation:dip .25s var(--t),fillup .3s var(--t) both}
-.win .sq path{stroke-dasharray:24;animation:draw .45s var(--t) both}
+.up .sq,.up .ring,.up .go{animation:pop .5s var(--t) both,fillup .4s var(--t) ease-out both}.dn1 .sq,.dn1 .ring,.dn1 .go{animation:dip .25s var(--t),fillup .3s var(--t) both}
+.win .sq path,.win .go path{stroke-dasharray:24;animation:draw .45s var(--t) both}
 .grid rect{transform-box:fill-box;transform-origin:center}
 .up .grid .hit{animation:land .5s var(--t) both}.win .grid .w{animation:wave .4s calc(var(--t) + var(--d)) both}
 .cal .popped{animation:pop .45s var(--t) both}
@@ -214,7 +217,7 @@ function put(h,k,e){
   const o=frac(h,k);patch(h,k,{n:target(h),e,...(e.length?{r:0}:{})});const n=frac(h,k);
   S.fx={id:h.id,k,o,up:n>o,win:n>=1&&o<1,t:performance.now()};render();
   if(!S.fx?.win||$('dlg').open)return;
-  const el=[...document.querySelectorAll('.sq,.rings button')].filter(x=>x.dataset.v===h.id),b=(el.find(x=>x===S.tap)||el.find(x=>{const r=x.getBoundingClientRect();return r.top>0&&r.bottom<innerHeight-60})||el[0])?.getBoundingClientRect(),l=listFor(k).filter(x=>!rest(x,k));
+  const el=[...document.querySelectorAll('.sq,.go,.rings button')].filter(x=>x.dataset.v===h.id),b=(el.find(x=>x===S.tap)||el.find(x=>{const r=x.getBoundingClientRect();return r.top>0&&r.bottom<innerHeight-60})||el[0])?.getBoundingClientRect(),l=listFor(k).filter(x=>!rest(x,k));
   if(b)burst(b.left+b.width/2,b.top+Math.min(b.height/2,34),[col(h.color),turn(col(h.color))],14,75);
   if(k===today()&&l.length>1&&l.every(x=>settled(x,k))){setTimeout(()=>{const W=innerWidth;for(let i=1;i<4;i++)burst(W*i/4,innerHeight*.45,l.map(x=>col(x.color)),16,190)},260);toast('That’s everything done today')}
 }
@@ -255,9 +258,11 @@ function tickBtn(h,k){const n=cnt(h,k),g=need(h,k),f=frac(h,k),it=h.items.length
 const nameBtn=(h,k)=>`<button class="nm" data-a="det" data-v="${h.id}" aria-label="${esc(h.name)}, history and options"><i class="tile">${ico(h)}</i><span><strong>${esc(h.name)}</strong><span>${status(h,k)}${noteOf(h,k)?svg('sticky-note','n'):''}</span></span></button>`;
 const itemsOf=(h,k)=>h.items.length&&S.open[h.id]?`<div class="items ${S.op?.id===h.id&&el(S.op)!==null?'opn':''}" style="${cv(h.color)};--it:${el(S.op)||0}ms;--h:${h.items.length*72+20}px">${h.items.map(i=>{const on=ents(h,k).some(e=>e.i===i.id);return`<button class="${on?'on':''}" aria-pressed="${on}" data-a="item" data-v="${h.id}" data-i="${i.id}"><span class="tick">${TICK}</span>${esc(i.t)}</button>`}).join('')}</div>`:'';
 function row(h,k,j){const x=fxOf(h);
-  return`<article class="row ${fxc(x)}" style="${cv(h.color)};--p:${frac(h,k)*100}%;--n:${j};${fxs(x)}">${nameBtn(h,k)}<span class="mini" aria-hidden="true">${[6,5,4,3,2,1,0].map(i=>`<i style="--q:${frac(h,add(k,-i))*100}%"></i>`).join('')}</span>${tickBtn(h,k)}</article>`+itemsOf(h,k)}
+  return`<article class="row ${fxc(x)}" style="${cv(h.color)};--p:${frac(h,k)*100}%;--n:${j};${fxs(x)}">${nameBtn(h,k)}<span class="mini" aria-hidden="true">${[4,3,2,1,0].map(i=>`<i style="--q:${frac(h,add(k,-i))*100}%"></i>`).join('')}</span><button class="ib" style="width:40px" data-a="quick" data-v="${h.id}" aria-label="Notes and more for ${esc(h.name)}">${svg('sticky-note')}</button>${tickBtn(h,k)}</article>`+itemsOf(h,k)}
 function card(h,k,j){const x=fxOf(h),g=need(h,k),n=cnt(h,k);
-  return`<article class="card ${fxc(x)}" style="${cv(h.color)};--p:${frac(h,k)*100}%;--n:${j};${fxs(x)}"><div class="ch">${nameBtn(h,k)}${!h.items.length&&g>1&&n?`<button class="ib" data-a="minus" data-v="${h.id}" aria-label="Remove one from ${esc(h.name)}">${svg('minus')}</button>`:''}${tickBtn(h,k)}</div>${itemsOf(h,k)}${squares(h,k,today())}</article>`}
+  return`<article class="card ${fxc(x)}" style="${cv(h.color)};--p:${frac(h,k)*100}%;--n:${j};${fxs(x)}"><div class="ch">${nameBtn(h,k)}${!h.items.length&&g>1&&n?`<button class="ib" data-a="minus" data-v="${h.id}" aria-label="Remove one from ${esc(h.name)}">${svg('minus')}</button>`:''}</div>${noteOf(h,k)?`<p class="said">${svg('sticky-note')}<span>${esc(noteOf(h,k))}</span></p>`:''}${squares(h,k,today())}${two(h,k)}${itemsOf(h,k)}</article>`}
+function two(h,k){const n=cnt(h,k),g=need(h,k),f=frac(h,k),it=h.items.length,nm=esc(h.name);
+  return`<div class="two"><button class="go ${f>=1?'f':f?'part':''}" data-a="${it?'open':'hit'}" data-v="${h.id}" aria-label="${it?'Checklist for ':f>=1?'Done, ':g>1?'Add one to ':'Mark done, '}${nm}${g>1?', '+n+' of '+g:''}" ${it?`aria-expanded="${!!S.open[h.id]}"`:g===1?`aria-pressed="${n>0}"`:''}>${f>=1?TICK+'Done':it?`Checklist ${n}/${g}`:g>1?`${svg('plus')}Add one, ${n}/${g}`:'Mark done'}</button><button class="more" data-a="quick" data-v="${h.id}" aria-label="Notes and more for ${nm}">${svg('sticky-note')}Notes &amp; more</button></div>`}
 function vToday(){
   const k=S.date,t=today(),hs=listFor(k),dn=hs.filter(h=>settled(h,k)).length,mon=mond(k),nx=add(k,7),list=S.view==='list';
   const wk=DN.map((n,i)=>{const d=add(mon,i),p=dayFrac(d);return`<button class="${d===t?'now':''}" data-a="day" data-v="${d}" aria-pressed="${d===k}" aria-label="${fmt(d,LONG)}, ${Math.round(p)} per cent done" ${d>t?'disabled':''}><span>${n}</span><span class="dn" style="--p:${p}%"><b>${par(d).getDate()}</b></span></button>`}).join('');
@@ -326,11 +331,12 @@ function drawDet(){
   const h=S.habits.find(x=>x.id===S.det);if(!h){shut();return}
   const t=today(),s=streaks(h),r=rate([h],add(t,-29),t),X=fxOf(h),k=S.dd,g=need(h,k),n=cnt(h,k),f=frac(h,k),nt=days(h,r=>r.t).reverse();
   const cells=monthCells(S.mon,(d,i)=>{const q=frac(h,d);return`<button data-a="cal" data-v="${d}" ${d>t?'disabled':''} class="${q>=1?'f':rest(h,d)?'rs':''} ${due(h,d)?'':'off'} ${d===k?'sel':''} ${noteOf(h,d)?'nt':''} ${X?.k===d?'popped':''}" style="--p:${q*100}%;--t:${X?.el||0}ms" aria-pressed="${d===k}" aria-label="${fmt(d,{day:'numeric',month:'long'})}${q>=1?', done':rest(h,d)?', rest day':''}${noteOf(h,d)?', has a note':''}">${i}</button>`});
-  show(`<div class="head"><i class="tile">${ico(h)}</i><h2>${esc(h.name)}</h2><button data-a="close">Done</button></div><div class="sheet"><div class="figs"><div><b>${s.cur}</b>${s.u} streak</div><div><b>${s.best}</b>best</div><div><b>${r.p}%</b>last 30 days</div></div>
-<div><div class="mh"><h2>${fmt(S.mon+'-01',{month:'long',year:'numeric'})}</h2><button class="ib" data-a="mon" data-v="-1" aria-label="Previous month">${svg('chevron-left')}</button><button class="ib" data-a="mon" data-v="1" aria-label="Next month" ${S.mon>=t.slice(0,7)?'disabled':''}>${svg('chevron-right')}</button></div><div class="cal ${el(S.mo)!==null?'turned':''}" style="--dx:${S.mo?.dx||0}px;--it:${el(S.mo)||0}ms">${DN.map(d=>'<span>'+d+'</span>').join('')}${cells}</div></div>
+  const Q=S.quick;
+  show(`<div class="head"><i class="tile">${ico(h)}</i><h2>${esc(h.name)}</h2><button data-a="close">Done</button></div><div class="sheet">${Q?'':`<div class="figs"><div><b>${s.cur}</b>${s.u} streak</div><div><b>${s.best}</b>best</div><div><b>${r.p}%</b>last 30 days</div></div>
+<div><div class="mh"><h2>${fmt(S.mon+'-01',{month:'long',year:'numeric'})}</h2><button class="ib" data-a="mon" data-v="-1" aria-label="Previous month">${svg('chevron-left')}</button><button class="ib" data-a="mon" data-v="1" aria-label="Next month" ${S.mon>=t.slice(0,7)?'disabled':''}>${svg('chevron-right')}</button></div><div class="cal ${el(S.mo)!==null?'turned':''}" style="--dx:${S.mo?.dx||0}px;--it:${el(S.mo)||0}ms">${DN.map(d=>'<span>'+d+'</span>').join('')}${cells}</div></div>`}
 <div class="dp"><h3>${k===t?'Today':fmt(k,LONG)}</h3>${g>1&&!h.items.length?`<div class="step"><button data-a="dstep" data-v="-1" aria-label="One fewer" ${n?'':'disabled'}>${svg('minus')}</button><output>${n} of ${g}</output><button data-a="dstep" data-v="1" aria-label="One more" ${n<g?'':'disabled'}>${svg('plus')}</button></div>`:''}<div class="acts"><button class="${f>=1?'quiet':'solid'}" data-a="dfill">${f>=1?'Clear this day':'Mark done'}</button><button class="quiet" data-a="drest" aria-pressed="${!!raw(h.id,k)?.r}">Rest day</button></div><div><label for="nt">Note</label><input type="text" id="nt" maxlength="200" autocomplete="off" placeholder="Ran 5k, felt good" value="${esc(noteOf(h,k))}"></div><p class="dim" style="font-size:15px">Rest days keep your streak going.</p></div>
-${nt.length?`<div><h2 style="margin-bottom:8px">Notes</h2><div class="nts">${nt.slice(0,20).map(d=>`<button data-a="cal" data-v="${d}" data-i="note"><b>${fmt(d,{day:'numeric',month:'short'})}</b><span>${esc(noteOf(h,d))}</span></button>`).join('')}</div></div>`:''}
-<div class="acts"><button class="solid" data-a="edit" data-v="${h.id}">Edit</button>${h.rem&&dl?`<button class="quiet" data-a="cal2" data-v="${h.id}">Add ${h.rem} reminder to Calendar</button>`:''}${h.archived?'':`<button class="quiet" data-a="pau" data-v="${h.id}">${paused(h,t)?'Resume':'Pause'}</button>`}<button class="quiet" data-a="dup" data-v="${h.id}">Duplicate</button><button class="quiet" data-a="arch" data-v="${h.id}">${h.archived?'Restore':'Archive'}</button><button class="quiet" data-a="del" data-v="${h.id}">${S.del?'Delete with all history?':'Delete'}</button></div></div>`,h.color);
+${Q?'<button class="quiet" data-a="hist">See calendar and history</button>':''}${nt.length&&!Q?`<div><h2 style="margin-bottom:8px">Notes</h2><div class="nts">${nt.slice(0,20).map(d=>`<button data-a="cal" data-v="${d}" data-i="note"><b>${fmt(d,{day:'numeric',month:'short'})}</b><span>${esc(noteOf(h,d))}</span></button>`).join('')}</div></div>`:''}
+${Q?'':`<div class="acts"><button class="solid" data-a="edit" data-v="${h.id}">Edit</button>${h.rem&&dl?`<button class="quiet" data-a="cal2" data-v="${h.id}">Add ${h.rem} reminder to Calendar</button>`:''}${h.archived?'':`<button class="quiet" data-a="pau" data-v="${h.id}">${paused(h,t)?'Resume':'Pause'}</button>`}<button class="quiet" data-a="dup" data-v="${h.id}">Duplicate</button><button class="quiet" data-a="arch" data-v="${h.id}">${h.archived?'Restore':'Archive'}</button><button class="quiet" data-a="del" data-v="${h.id}">${S.del?'Delete with all history?':'Delete'}</button></div>`}</div>`,h.color);
 }
 function drawMenu(){const k=S.date,t=today(),hs=listFor(k),all=hs.length&&hs.every(h=>raw(h.id,k)?.r||done(h,k)),P=live().filter(h=>paused(h,t));
   show(`<div class="plain"><h2>${k===t?'Today':fmt(k,LONG)}</h2><button class="quiet" data-a="close" style="margin-right:10px">Close</button></div><div class="sheet"><div class="menu"><button data-a="restall">${all?'Undo rest day':'Make this a rest day'}<span>${all?'Habits you haven’t done count as due again.':'Anything not done won’t break your streaks.'}</span></button>${P.length?`<button data-a="resall">Resume paused habits<span>${esc(P.map(h=>h.name).join(', '))}</span></button>`:''}${P.length<live().length?'<button data-a="pauall">Pause all habits<span>For a holiday or an illness. Streaks wait until you resume.</span></button>':''}</div></div>`,'coral')}
@@ -365,7 +371,8 @@ const A={
   item(v,h,b){const i=b.dataset.i,e=ents(h,S.date);put(h,S.date,e.some(x=>x.i===i)?e.filter(x=>x.i!==i):[...e.filter(x=>x.i),{...stamp(S.date),i}])},
   pre(v){const p=PRE[v];saveHabit(mk({...blank(),name:p[0],color:p[1],target:p[2],per:p[3]}))},
   new(){S.form=blank();drawForm('nm')},edit(v,h){S.form=structuredClone(h);$('dlg').scrollTop=0;drawForm()},
-  det(v){S.det=v;S.del=false;S.dd=S.date;S.mon=S.date.slice(0,7);drawDet()},close(){shut()},
+  quick(v){A.det(v,0,0,true)},hist(){S.quick=false},
+  det(v,_h,_b,q=false){S.quick=q;S.det=v;S.del=false;S.dd=S.date;S.mon=S.date.slice(0,7);drawDet()},close(){shut()},
   mon(v){S.mo={dx:v>0?30:-30,t:performance.now()};S.mon=shiftM(S.mon,v)},
   cal(v){S.dd=v;S.mon=v.slice(0,7)},
   dfill(){wipeable(S.habits.find(h=>h.id===S.det),S.dd)},
