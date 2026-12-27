@@ -7,7 +7,15 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15110f" media="(prefers-color-scheme: dark)">
 <style>@font-face{font-family:Gabarito;src:url(gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}</style>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0c0c);--ink:light-dark(#17110f,#fbf4f1);--dim:light-dark(#6b5f5b,#b5a8a3);--line:light-dark(#ebe4e1,#2c2624);--soft:light-dark(#f5f0ee,#1f1a19);--hot:light-dark(#e0304a,#ff5a6e);--g1:#ff4d6a;--g2:#ff9a3d;--dark:#17110f}
+:root,[data-look=sunset]{--bg:light-dark(#ffffff,#0f0c0c);--ink:light-dark(#17110f,#fbf4f1);--dim:light-dark(#6b5f5b,#b5a8a3);--line:light-dark(#ebe4e1,#2c2624);--soft:light-dark(#f5f0ee,#1f1a19);--hot:light-dark(#e0304a,#ff5a6e);--g1:#ff4d6a;--g2:#ff9a3d}
+[data-look=red]{--bg:light-dark(#fff8f7,#150a09);--ink:light-dark(#1c0f0e,#fdf1ef);--dim:light-dark(#73504d,#c7a29e);--line:light-dark(#f2d9d6,#3b201e);--soft:light-dark(#fbe8e6,#2a1513);--hot:light-dark(#c8201c,#ff655c);--g1:#f4584e;--g2:#ff8f6b}
+[data-look=blue]{--bg:light-dark(#f5faff,#08111b);--ink:light-dark(#0c1520,#eef6ff);--dim:light-dark(#4a5d72,#9db3ca);--line:light-dark(#d3e3f3,#1d3047);--soft:light-dark(#e3effb,#122234);--hot:light-dark(#0a62c4,#58b0ff);--g1:#3d9bff;--g2:#4fdcf0}
+[data-look=green]{--bg:light-dark(#f5fbf5,#08130c);--ink:light-dark(#0d1710,#effaf1);--dim:light-dark(#4c6151,#9dbaa4);--line:light-dark(#d2e6d5,#1d3624);--soft:light-dark(#e2f2e4,#12261a);--hot:light-dark(#17753a,#4fd67c);--g1:#2fbf62;--g2:#b9e34a}
+[data-look=violet]{--bg:light-dark(#faf8ff,#0f0a1a);--ink:light-dark(#150f21,#f6f1ff);--dim:light-dark(#5f5575,#b2a5cd);--line:light-dark(#e1d9f5,#2d2245);--soft:light-dark(#eee8fc,#1f1731);--hot:light-dark(#6d35d6,#b18cff);--g1:#9b74ff;--g2:#e08bff}
+[data-look=pink]{--bg:light-dark(#fff7fb,#170912);--ink:light-dark(#1f0d17,#fff0f7);--dim:light-dark(#755063,#cba0b6);--line:light-dark(#f6d5e5,#411d30);--soft:light-dark(#fde5f0,#2c1321);--hot:light-dark(#c9126f,#ff69b0);--g1:#ff4fa0;--g2:#ffa08a}
+[data-look=teal]{--bg:light-dark(#f3fbfa,#061413);--ink:light-dark(#0a1716,#ebfaf8);--dim:light-dark(#456361,#96bab6);--line:light-dark(#cde6e3,#173835);--soft:light-dark(#ddf2f0,#0e2726);--hot:light-dark(#08706b,#3fd6c8);--g1:#1fbfb2;--g2:#7be8a8}
+[data-look=night]{--bg:light-dark(#f3f5fc,#080c22);--ink:light-dark(#0f1430,#eef1ff);--dim:light-dark(#505878,#a3abd2);--line:light-dark(#d5daee,#212a55);--soft:light-dark(#e4e8f7,#141b3d);--hot:light-dark(#3b46b8,#98a4ff);--g1:#7480ff;--g2:#5cc8ff}
+:root{color-scheme:light dark;--dark:#17110f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -146,6 +154,8 @@ input[type=text],input[type=time]{width:100%;height:50px;border-radius:14px;bord
 .hero .big{font-size:clamp(76px,23vw,140px);line-height:.95;font-weight:700;letter-spacing:-.03em}.cols{display:flex;gap:5px;align-items:end;height:130px;margin-top:16px}.cols div{flex:1;background:var(--dark);border-radius:6px 6px 0 0;min-height:3px}
 .ends{display:flex;justify-content:space-between;padding:0 32px;font-size:14px}
 .sec{padding:24px 20px 6px}.sec h2{margin-bottom:8px}.hb{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,10fr) 48px;gap:10px;align-items:center;min-height:38px}.hb .t{height:20px;background:var(--soft);border-radius:7px;overflow:hidden}.hb .t i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,var(--c2,var(--g1)),var(--c,var(--g2)))}.hb span:last-child{text-align:right;font-weight:600}
+.looks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}.looks button{display:grid;justify-items:center;gap:6px;font-size:13px;line-height:1.2;align-content:start}.looks [aria-pressed=true]{font-weight:700}
+.sws{width:100%;max-width:84px;height:62px;border-radius:18px;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center;transition:transform .12s}.looks button:active .sws{transform:scale(.93)}.sws i{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--g1),var(--g2));color:var(--dark);display:grid;place-items:center}.sws svg{width:22px;height:22px;stroke-width:3}.looks [aria-pressed=true] .sws{border-color:transparent;box-shadow:0 0 0 3px var(--hot)}
 .man{display:flex;align-items:center;padding:7px 8px 7px 16px;border-bottom:1px solid var(--line)}
 </style>
 <dialog id="dlg" aria-label="Habit"></dialog>
@@ -173,6 +183,10 @@ const par=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12)}
 const dow=k=>(par(k).getDay()+6)%7,mond=k=>add(k,-dow(k)),today=()=>key(new Date()),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const fmt=(k,o)=>par(k).toLocaleDateString('en-GB',o),pct=(a,b)=>b?Math.round(a/b*100):0,LONG={weekday:'long',day:'numeric',month:'long'};
 const pref={get(k){try{return localStorage.getItem('habit-ui-'+k)}catch{return null}},set(k,v){try{localStorage.setItem('habit-ui-'+k,v)}catch{}}};
+/* themes: colours live in the [data-look] rules, here are the names and the light and dark page colours */
+const LOOKS={"sunset":["Sunset","#ffffff","#0f0c0c"],"red":["Track red","#fff8f7","#150a09"],"blue":["Pool blue","#f5faff","#08111b"],"green":["Pitch green","#f5fbf5","#08130c"],"violet":["Violet","#faf8ff","#0f0a1a"],"pink":["Hot pink","#fff7fb","#170912"],"teal":["Teal","#f3fbfa","#061413"],"night":["Night","#f3f5fc","#080c22"]};
+let look=pref.get('look');if(!Object.hasOwn(LOOKS,look))look='sunset';
+const wear=()=>{document.documentElement.dataset.look=look;document.querySelectorAll('meta[name=theme-color]').forEach((m,i)=>m.content=LOOKS[look][i+1])};wear();
 const S={tab:'today',date:today(),td:today(),habits:[],logs:{},ok:{h:false,l:false},err:'',open:{},form:null,det:null,dd:null,mon:null,del:false,menu:false,view:pref.get('view')||'grid',hold:0};
 const pend={},busy={};let db=null,dl=null,tt=0,undoFn=null,noteT=0;
 
@@ -307,12 +321,13 @@ ${fr.length?`<section class="sec"><h2>Counts, last 30 days</h2>${fr.map(h=>{cons
 ${habitMonth(every)}
 ${st.length?`<section class="sec"><h2>Best streaks</h2>${st.map(x=>`<div class="hb" style="grid-template-columns:1fr auto"><span>${esc(x.h.name)}</span><span>${plural(x.s.best,x.s.u)}</span></div>`).join('')}</section>`:''}
 ${dl2.length?`<section class="sec"><h2>By weekday, last 12 weeks</h2>${wd.map(w=>hb(w[0],w[1],'',w[2]?null:'None')).join('')}</section>`:''}
-<section class="sec"><h2>When you tick things off</h2>${tot?['Midnight to 4am','4am to 8am','8am to noon','Noon to 4pm','4pm to 8pm','8pm to midnight'].map((l,i)=>hb(l,pct(tb[i],tot),'sky')).join(''):'<p class="dim">This fills in as you tick habits off on the day.</p>'}</section>`;
+<section class="sec"><h2>When you tick things off</h2>${tot?['Midnight to 4am','4am to 8am','8am to noon','Noon to 4pm','4pm to 8pm','8pm to midnight'].map((l,i)=>hb(l,pct(tb[i],tot),'')).join(''):'<p class="dim">This fills in as you tick habits off on the day.</p>'}</section>`;
 }
 function vAll(){
   const t=today(),a=live(),z=S.habits.filter(h=>h.archived);
   const rw=(h,i)=>`<div class="man ${S.mv?.m[h.id]&&el(S.mv)!==null?'slip':''}" style="${cv(h.color)};--dy:${(S.mv?.m[h.id]||0)*65}px;--it:${el(S.mv)||0}ms"><button class="nm" data-a="det" data-v="${h.id}"><i class="tile">${ico(h)}</i><span><strong>${esc(h.name)}</strong><span>${paused(h,t)&&!h.archived?'Paused':esc(sched(h))}</span></span></button>${h.archived?`<button class="quiet" data-a="arch" data-v="${h.id}">Restore</button>`:`${paused(h,t)?`<button class="quiet" data-a="pau" data-v="${h.id}">Resume</button>`:''}<button class="ib" data-a="up" data-v="${h.id}" aria-label="Move ${esc(h.name)} up" ${i?'':'disabled'}><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button><button class="ib" data-a="down" data-v="${h.id}" aria-label="Move ${esc(h.name)} down" ${i<a.length-1?'':'disabled'}><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></button>`}</div>`;
   return`<header class="top"><div><h1>All habits</h1></div><button class="ib" data-a="new" aria-label="Add habit">${svg('plus')}</button></header><div>${a.map(rw).join('')||'<p class="note dim">No habits yet.</p>'}</div>${z.length?'<section class="sec"><h2>Archived</h2></section><div>'+z.map(rw).join('')+'</div>':''}
+<section class="sec"><h2 style="margin-bottom:14px">Theme</h2><div class="looks">${Object.keys(LOOKS).map(k=>`<button data-a="look" data-v="${k}" aria-pressed="${k===look}"><span class="sws" data-look="${k}"><i>${k===look?TICK:''}</i></span>${LOOKS[k][0]}</button>`).join('')}</div></section>
 <section class="sec"><h2>Backup</h2><p class="dim" style="margin-bottom:14px">${window.LOCAL?'Your habits are saved on this phone only, so download a backup now and then. The same file moves habits between this app and the Claude version.':'Your habits save to your Claude account. Keep a copy here too if you like.'}</p><div class="acts">${dl?'<button class="quiet" data-a="exp">Download backup</button>':''}<button class="quiet" data-a="imp">Restore from file</button></div></section>`;
 }
 function needBackup(){if(!window.LOCAL||!dl||!S.habits.length)return false;const t=today(),l=pref.get('later');if(l&&l>t)return false;const b=pref.get('backup')||S.habits.map(h=>h.created).sort()[0];return b<=add(t,-30)}
@@ -369,6 +384,7 @@ function saveNote(){clearTimeout(noteT);const i=$('nt'),h=S.habits.find(x=>x.id=
 const A={
   tab(v){const d=T3.indexOf(v)-T3.indexOf(S.tab);if(d){S.nav={c:['enter'],dx:d>0?36:-36,t:performance.now()};S.im=null}S.tab=v;$('main').scrollTop=0},
   day(v){if(v!==S.date)S.nav={c:mond(v)===mond(S.date)?['day']:['day','wk'],dx:v>S.date?36:-36,t:performance.now()};S.date=v},
+  look(v){look=v;pref.set('look',v);wear()},
   im(v){S.im=shiftM(S.im||today().slice(0,7),v)},iday(v){A.tab('today');S.date=v},
   view(){S.view=S.view==='list'?'grid':'list';pref.set('view',S.view);S.nav={c:['day'],dx:0,t:performance.now()}},
   hit(v,h){hit(h,S.date)},fill(v,h){wipeable(h,S.date)},open(v){S.open[v]=!S.open[v];S.op={id:v,t:performance.now()}},
