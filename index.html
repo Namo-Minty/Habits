@@ -68,7 +68,7 @@ main{padding-top:env(safe-area-inset-top,0px);flex:1;overflow:hidden auto;oversc
 .note{padding:20px}.pad2{padding:4px 20px 20px}.empty{padding:26px 20px 8px}
 .pre{display:flex;align-items:center;gap:14px;width:calc(100% - 24px);margin:0 12px 10px;padding:12px;border-radius:20px;text-align:left;background:color-mix(in srgb,var(--c) 14%,var(--bg));font-size:18px;font-weight:600}.pre span span{display:block;font-size:15px;font-weight:400;color:var(--dim)}.pre>svg{margin-left:auto}
 .nudge{margin:0 12px 12px;padding:16px;border-radius:20px;background:var(--soft)}.nudge .quiet{background:var(--bg)}.nudge p{margin:4px 0 12px}
-.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}.pick{position:relative;display:flex;flex:1 1 130px;border-radius:var(--rb)}.pick button{flex:1;pointer-events:none}.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}.pick:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}.pick:active button{transform:scale(.92)}
 .month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:0 8px;text-align:center}.month>span{font-size:13px;color:var(--dim);padding-bottom:6px}
 .month button{border-top:1px solid var(--line);height:60px;display:grid;justify-items:center;align-content:start;gap:4px;padding-top:4px}.month button:disabled{color:var(--dim);opacity:.45}
 .month b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:500;font-size:18px}.month .now b{color:var(--hot);font-weight:700}.month [aria-pressed=true] b{background:var(--ink);color:var(--bg);font-weight:700}.month .now[aria-pressed=true] b{background:var(--hot);color:light-dark(#fff,#17110f)}
@@ -294,7 +294,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-alig
 @media(max-width:350px){.seg.s4 button{font-size:13px}.medal{width:52px}}
 </style>
 <dialog id="dlg" aria-label="Habit"></dialog><dialog id="ask" aria-label="Question"></dialog>
-<input type="file" id="file" accept="application/json,.json" hidden aria-label="Backup file">
+<input type="file" id="file" accept=".json,application/json,text/plain,.txt,application/octet-stream" hidden aria-label="Restore a backup">
 <script src="local.js"></script>
 <script>
 {
@@ -985,8 +985,10 @@ function vAll(){
   return`<header class="top"><div><h1>Habits</h1></div>${gear()}<button class="ib" data-a="new" aria-label="Add habit">${svg('plus')}</button></header><div id="order">${a.map(rw).join('')||emptyPic(0,'No habits yet. Add your first one and it will show here.','<button class="solid" data-a="new">Add a habit</button>')}</div>${a.length>1?'<p class="note dim">Hold the dots and drag to change the order.</p>':''}${z.length?'<section class="sec"><h2>Archived</h2></section><div>'+z.map(rw).join('')+'</div>':''}`;
 }
 const lastSaved=()=>{const b=pref.get('backup');if(!b)return'Not backed up yet';const n=Math.round((par(today())-par(b))/864e5);return n<1?'Last backup today':n<2?'Last backup yesterday':`Last backup ${n} days ago`};
-function drawSet(){show(`<div class="plain"><h2>Settings</h2>${XB}</div><div class="sheet"><section class="dp"><div><h3>Backup</h3><p class="dim">${lastSaved()}. ${window.LOCAL?'Your habits are only on this phone, so keep a copy somewhere safe.':'Your habits save to your Claude account. Keep a copy too if you like.'}</p></div><div class="acts">${dl?'<button class="solid" data-a="exp">Back up now</button>':''}<button class="quiet" data-a="imp">Restore a backup</button></div></section>${window.newest?`<section class="dp"><div><h3>Updates</h3><p class="dim">Gets the newest version. Your habits stay as they are.</p></div><div class="acts"><button class="quiet" data-a="upd" ${S.upd?'disabled':''}>${S.upd?'Checking…':'Check for updates'}</button></div></section>`:''}
-<section><h2 style="margin-bottom:14px">Design</h2><div class="looks two2" style="margin:0">${Object.keys(DES).map(d=>`<button data-a="des" data-v="${d}" aria-pressed="${d===des}"><span class="thumb">${thumb(d)}</span>${DES[d]}</button>`).join('')}</div></section>${des==='squares'?`<section><h2 style="margin-bottom:14px">Layout</h2><div class="seg" style="margin:0">${[['grid','Squares'],['list','Compact list']].map(x=>`<button data-a="view" data-v="${x[0]}" aria-pressed="${(S.view==='list')===(x[0]==='list')}">${x[1]}</button>`).join('')}</div></section>`:''}<section>${pickTheme()}</section></div>`,'coral')}
+/* the real file chooser lies over the button, so a tap lands on it directly. It is one element, put back after each redraw, so a file picked while the sheet changes still arrives */
+const picker=$('file');
+function drawSet(){const had=document.activeElement===picker;show(`<div class="plain"><h2>Settings</h2>${XB}</div><div class="sheet"><section class="dp"><div><h3>Backup</h3><p class="dim">${lastSaved()}. ${window.LOCAL?'Your habits are only on this phone, so keep a copy somewhere safe.':'Your habits save to your Claude account. Keep a copy too if you like.'}</p></div><div class="acts">${dl?'<button class="solid" data-a="exp">Back up now</button>':''}<span class="pick"><button class="quiet" tabindex="-1" aria-hidden="true">Restore a backup</button></span></div></section>${window.newest?`<section class="dp"><div><h3>Updates</h3><p class="dim">Gets the newest version. Your habits stay as they are.</p></div><div class="acts"><button class="quiet" data-a="upd" ${S.upd?'disabled':''}>${S.upd?'Checking…':'Check for updates'}</button></div></section>`:''}
+<section><h2 style="margin-bottom:14px">Design</h2><div class="looks two2" style="margin:0">${Object.keys(DES).map(d=>`<button data-a="des" data-v="${d}" aria-pressed="${d===des}"><span class="thumb">${thumb(d)}</span>${DES[d]}</button>`).join('')}</div></section>${des==='squares'?`<section><h2 style="margin-bottom:14px">Layout</h2><div class="seg" style="margin:0">${[['grid','Squares'],['list','Compact list']].map(x=>`<button data-a="view" data-v="${x[0]}" aria-pressed="${(S.view==='list')===(x[0]==='list')}">${x[1]}</button>`).join('')}</div></section>`:''}<section>${pickTheme()}</section></div>`,'coral');picker.hidden=false;$('dlg').querySelector('.pick').append(picker);if(had)picker.focus({preventScroll:true})}
 function needBackup(){if(S.hush||!window.LOCAL||!dl||!S.habits.length)return false;const t=today(),l=pref.get('later');if(l&&l>t)return false;const b=pref.get('backup')||S.habits.map(h=>h.created).sort()[0];return b<=add(t,-14)}
 /* the marker stretches towards the new tab, then gathers itself up */
 let pillX=null,pillW=0;
@@ -1095,7 +1097,6 @@ const A={
   recap(v){S.recap=v;if(v>(pref.get('recap')||''))pref.set('recap',v);drawRecap()},norecap(v){pref.set('recap',v);S.hush=true},rweek(v){S.recap=add(S.recap,+v);drawRecap()},share(){shareWeek()},
   later(){pref.set('later',add(today(),7))},
   async exp(){try{await dl.save({filename:'habits-backup-'+today()+'.json',data:JSON.stringify({habits:S.habits,logs:S.logs})});pref.set('backup',today());render();toast('Backup saved')}catch(e){if(!gaveUp(e))toast('The backup was not saved')}},
-  imp(){$('file').click()},
   /* if Settings has been closed by the time the new version is in, something else may be half typed, so the reload is offered instead */
   async upd(){S.upd=true;let x;try{x=await window.newest()}catch(e){x=e?.late?'late':'off'}S.upd=false;
     const go=()=>{try{sessionStorage.setItem('habit-ui-updated','1')}catch{}location.reload()};
@@ -1155,7 +1156,8 @@ $('dlg').addEventListener('close',()=>{if($('dlg').open)return;const t=$('toast'
 /* a tap past the edges closes a sheet, or leaves a question on its safe choice */
 const past=(e,d)=>{const r=d.getBoundingClientRect();return e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};
 $('dlg').addEventListener('click',e=>{if(past(e,$('dlg')))A.close()});$('ask').addEventListener('click',e=>{if(past(e,$('ask')))$('ask').close()});
-$('dlg').addEventListener('cancel',e=>{e.preventDefault();saveNote();A.close()});
+/* backing out of the file chooser also sends a cancel, which is not for the sheet */
+$('dlg').addEventListener('cancel',e=>{if(e.target!==$('dlg'))return;e.preventDefault();saveNote();A.close()});
 $('dlg').addEventListener('input',e=>{const i=e.target;if(i.id==='nt'){clearTimeout(noteT);noteT=setTimeout(saveNote,700);return}if(!S.form)return;
   if(i.id==='nm'){S.form.name=i.value;if(!S.form.icon){const c=icn(S.form);$('dlg').querySelectorAll('.icons button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===c))}}
   else if(i.id==='since')S.form.since=i.value;
@@ -1165,7 +1167,7 @@ $('dlg').addEventListener('input',e=>{const i=e.target;if(i.id==='nt'){clearTime
 $('dlg').addEventListener('keydown',e=>{if(e.target.id==='am'&&e.key==='Enter'){e.preventDefault();$('dlg').querySelector('[data-a=addam]').click()}});
 $('dlg').addEventListener('change',e=>{if(e.target.id==='nt'){S.hold=performance.now()+400;saveNote();setTimeout(render,450)}});
 $('dlg').addEventListener('submit',e=>{e.preventDefault();if($('dlg').classList.contains('out'))return;const f=S.form;f.name=f.name.trim();if(!f.name){$('nm').focus();toast('Give the habit a name first');return}f.items=f.items.filter(i=>i.t.trim());if(f.quit)Object.assign(f,{when:'',since:DAY.test(f.since)&&f.since<=today()?f.since:today()});else{f.since=''}if(f.free)Object.assign(f,{items:[],target:1,per:0,days:[0,1,2,3,4,5,6]});const h=f.id?f:mk(f),was=f.id&&S.habits.find(x=>x.id===f.id);if(was)h.plans=replan(h,was);shut();saveHabit(h);});
-$('file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!ready())return;try{const j=JSON.parse(await f.text());if(j?.app==='gym'){toast('That backup is from Gym. Restore it there');return}const b=readBackup(j);if(b.nh+b.nd)askRestore(b);else await restore(b,false)}catch(x){x?.code?fail(x):toast('That file is not a habits backup')}});
+picker.addEventListener('change',async()=>{const f=picker.files[0];if(!f)return;let txt;try{txt=await f.text()}catch{picker.value='';toast('That file could not be opened. Download it in Files first, then try again');return}picker.value='';if(!ready()){toast('Your habits are still loading. Try again in a moment');return}try{const j=JSON.parse(txt);if(j?.app==='gym'){toast('That backup is from Gym. Restore it there');return}const b=readBackup(j);if(b.nh+b.nd)askRestore(b);else await restore(b,false)}catch(x){x?.code?fail(x):toast('That file is not a habits backup')}});
 const roll=()=>{const t=today();if(t!==S.td){if(S.date===S.td)S.date=t;S.td=t;if(!S.form)render()}};
 let mw=0;const ro=new ResizeObserver(()=>{const w=$('main').clientWidth;if(w!==mw){mw=w;pill();if(ready()&&!S.form&&S.tab==='today')render()}});ro.observe($('main'));setInterval(roll,30000);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNote();roll()});
 
