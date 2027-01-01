@@ -19,5 +19,16 @@ const downloads={async save({filename,data}){
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}};
 window.claude={use:async n=>({db,downloads})[n]||null};
 navigator.storage?.persist?.();
-navigator.serviceWorker?.register('sw.js');
+/* The files are kept in one cache, named after their version. The phone may fetch a new version behind a page that is still the old one, so the page notes which cache it came from before that can start */
+if(navigator.serviceWorker&&window.caches){
+  const kept=async()=>(await caches.keys()).filter(k=>k.startsWith('habits-')),wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const reg=kept().catch(()=>[]).then(async k=>{const g=await navigator.serviceWorker.register('sw.js');return{g,ran:k[0]||(await navigator.serviceWorker.ready,await kept())[0]}});reg.catch(()=>{});
+  /* 'same', or 'new' once the new version is in and the old one is gone, so a reload is sure to show it */
+  window.newest=async()=>{
+    const r=await fetch('sw.js?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout?.(15000)}),v=r.ok&&(await r.text()).match(/habits-[0-9a-f]{8}/)?.[0];if(!v)throw 0;
+    const {g,ran}=await reg;if(v===ran)return'same';
+    await g.update().catch(()=>{});
+    for(let i=0;i<120;i++){const k=await kept();if(k.length===1&&k[0]===v&&g.active?.state==='activated')return'new';await wait(250)}
+    throw{late:true}};
+}else navigator.serviceWorker?.register('sw.js');
 }

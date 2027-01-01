@@ -985,7 +985,7 @@ function vAll(){
   return`<header class="top"><div><h1>Habits</h1></div>${gear()}<button class="ib" data-a="new" aria-label="Add habit">${svg('plus')}</button></header><div id="order">${a.map(rw).join('')||emptyPic(0,'No habits yet. Add your first one and it will show here.','<button class="solid" data-a="new">Add a habit</button>')}</div>${a.length>1?'<p class="note dim">Hold the dots and drag to change the order.</p>':''}${z.length?'<section class="sec"><h2>Archived</h2></section><div>'+z.map(rw).join('')+'</div>':''}`;
 }
 const lastSaved=()=>{const b=pref.get('backup');if(!b)return'Not backed up yet';const n=Math.round((par(today())-par(b))/864e5);return n<1?'Last backup today':n<2?'Last backup yesterday':`Last backup ${n} days ago`};
-function drawSet(){show(`<div class="plain"><h2>Settings</h2>${XB}</div><div class="sheet"><section class="dp"><div><h3>Backup</h3><p class="dim">${lastSaved()}. ${window.LOCAL?'Your habits are only on this phone, so keep a copy somewhere safe.':'Your habits save to your Claude account. Keep a copy too if you like.'}</p></div><div class="acts">${dl?'<button class="solid" data-a="exp">Back up now</button>':''}<button class="quiet" data-a="imp">Restore a backup</button></div></section>
+function drawSet(){show(`<div class="plain"><h2>Settings</h2>${XB}</div><div class="sheet"><section class="dp"><div><h3>Backup</h3><p class="dim">${lastSaved()}. ${window.LOCAL?'Your habits are only on this phone, so keep a copy somewhere safe.':'Your habits save to your Claude account. Keep a copy too if you like.'}</p></div><div class="acts">${dl?'<button class="solid" data-a="exp">Back up now</button>':''}<button class="quiet" data-a="imp">Restore a backup</button></div></section>${window.newest?`<section class="dp"><div><h3>Updates</h3><p class="dim">Gets the newest version. Your habits stay as they are.</p></div><div class="acts"><button class="quiet" data-a="upd" ${S.upd?'disabled':''}>${S.upd?'Checking…':'Check for updates'}</button></div></section>`:''}
 <section><h2 style="margin-bottom:14px">Design</h2><div class="looks two2" style="margin:0">${Object.keys(DES).map(d=>`<button data-a="des" data-v="${d}" aria-pressed="${d===des}"><span class="thumb">${thumb(d)}</span>${DES[d]}</button>`).join('')}</div></section>${des==='squares'?`<section><h2 style="margin-bottom:14px">Layout</h2><div class="seg" style="margin:0">${[['grid','Squares'],['list','Compact list']].map(x=>`<button data-a="view" data-v="${x[0]}" aria-pressed="${(S.view==='list')===(x[0]==='list')}">${x[1]}</button>`).join('')}</div></section>`:''}<section>${pickTheme()}</section></div>`,'coral')}
 function needBackup(){if(S.hush||!window.LOCAL||!dl||!S.habits.length)return false;const t=today(),l=pref.get('later');if(l&&l>t)return false;const b=pref.get('backup')||S.habits.map(h=>h.created).sort()[0];return b<=add(t,-14)}
 /* the marker stretches towards the new tab, then gathers itself up */
@@ -1095,7 +1095,12 @@ const A={
   recap(v){S.recap=v;if(v>(pref.get('recap')||''))pref.set('recap',v);drawRecap()},norecap(v){pref.set('recap',v);S.hush=true},rweek(v){S.recap=add(S.recap,+v);drawRecap()},share(){shareWeek()},
   later(){pref.set('later',add(today(),7))},
   async exp(){try{await dl.save({filename:'habits-backup-'+today()+'.json',data:JSON.stringify({habits:S.habits,logs:S.logs})});pref.set('backup',today());render();toast('Backup saved')}catch(e){if(!gaveUp(e))toast('The backup was not saved')}},
-  imp(){$('file').click()}
+  imp(){$('file').click()},
+  /* if Settings has been closed by the time the new version is in, something else may be half typed, so the reload is offered instead */
+  async upd(){S.upd=true;let x;try{x=await window.newest()}catch(e){x=e?.late?'late':'off'}S.upd=false;
+    const go=()=>{try{sessionStorage.setItem('habit-ui-updated','1')}catch{}location.reload()};
+    if(x==='new'&&S.set&&$('dlg').open&&!$('ask').open){go();return}
+    render();if(x==='new')toast('The newest version is ready',go,'Reload',12000);else toast({same:'You’re up to date',late:'The update did not finish. Try again'}[x]||'Could not check. Try again when you’re online')}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled||performance.now()-(S.sw||-1e4)<350)return;const a=b.dataset.a;if(a!=='close'&&a!=='undo'&&!ready())return;
   if($('dlg').classList.contains('out')){if($('dlg').contains(b)&&a!=='undo')return;shutNow()}
@@ -1175,6 +1180,7 @@ async function boot(st){
   db.collection('logs').onSnapshot(s=>{S.logs=Object.fromEntries(s.docs.map(d=>[d.id,cleanLog(d.data().d)]));if(!s.metadata.fromCache)S.ok.l=true;got()},bad);
   try{dl=await window.claude.use('downloads')}catch{}
   if(ready()&&!S.form)render();
+  try{if(sessionStorage.getItem('habit-ui-updated')){sessionStorage.removeItem('habit-ui-updated');toast('Updated to the newest version')}}catch{}
 }
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({tab:S.tab,date:S.date===today()?null:S.date,form:S.form}));
 if(hot?.ready)hot.ready(boot);else boot(hot?.data);
